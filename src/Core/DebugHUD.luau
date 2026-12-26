@@ -46,7 +46,7 @@ function DebugHUD.start(self: DebugHUDInstance)
 
 	local label = Instance.new("TextLabel")
 	label.Name = "DebugLabel"
-	label.Size = UDim2.new(0, 500, 0, 44)
+	label.Size = UDim2.new(0, 580, 0, 58)
 	label.Position = UDim2.new(0, 8, 0, 8)
 	label.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 	label.BackgroundTransparency = 0.5
