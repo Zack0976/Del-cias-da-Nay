@@ -28,8 +28,6 @@ type OcclusionConfig = {
 	minOccluderSize: number,
 }
 
-local _rayParams: RaycastParams = nil :: any
-
 function OcclusionCuller.new(config: OcclusionConfig?)
 	local cfg = config or {
 		updateInterval = 6,
@@ -38,11 +36,9 @@ function OcclusionCuller.new(config: OcclusionConfig?)
 		minOccluderSize = 10,
 	}
 
-	if not _rayParams then
-		_rayParams = RaycastParams.new()
-		_rayParams.FilterType = Enum.RaycastFilterType.Exclude
-		_rayParams.IgnoreWater = true
-	end
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	rayParams.IgnoreWater = true
 
 	local self = setmetatable({
 		_config = cfg,
@@ -52,6 +48,8 @@ function OcclusionCuller.new(config: OcclusionConfig?)
 		_connection = nil :: RBXScriptConnection?,
 		_tagConnections = {} :: { RBXScriptConnection },
 		_localCharFilter = {} :: { Instance },
+		_rayParams = rayParams,
+		_charConn = nil :: RBXScriptConnection?,
 	}, OcclusionCuller)
 
 	return self
@@ -80,9 +78,9 @@ function OcclusionCuller._isOccluded(self: typeof(OcclusionCuller.new()), camPos
 		return false
 	end
 
-	_rayParams.FilterDescendantsInstances = self._localCharFilter
+	self._rayParams.FilterDescendantsInstances = self._localCharFilter
 
-	local result = Workspace:Raycast(camPos, direction, _rayParams)
+	local result = Workspace:Raycast(camPos, direction, self._rayParams)
 	if not result then
 		return false
 	end
@@ -167,10 +165,13 @@ end
 function OcclusionCuller.start(self: typeof(OcclusionCuller.new()))
 	local Players = game:GetService("Players")
 	local player = Players.LocalPlayer
-	if player and player.Character then
+	if not player then
+		return
+	end
+	if player.Character then
 		self._localCharFilter = { player.Character }
 	end
-	player.CharacterAdded:Connect(function(char)
+	self._charConn = player.CharacterAdded:Connect(function(char)
 		self._localCharFilter = { char }
 	end)
 
@@ -224,6 +225,10 @@ function OcclusionCuller.destroy(self: typeof(OcclusionCuller.new()))
 	if self._connection then
 		self._connection:Disconnect()
 		self._connection = nil
+	end
+	if self._charConn then
+		self._charConn:Disconnect()
+		self._charConn = nil
 	end
 	for _, conn in self._tagConnections do
 		conn:Disconnect()

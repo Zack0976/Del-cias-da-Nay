@@ -19,7 +19,8 @@ local TAG = "AnimationCulled"
 type AnimEntry = {
 	model: Model,
 	animator: Animator?,
-	tracks: { AnimationTrack },
+	cachedTracks: { AnimationTrack },
+	lastTrackRefresh: number,
 	wasPaused: boolean,
 	speedMultiplier: number,
 }
@@ -81,7 +82,8 @@ function AnimationCuller._register(self: typeof(AnimationCuller.new()), inst: In
 	local entry: AnimEntry = {
 		model = model,
 		animator = animator,
-		tracks = {},
+		cachedTracks = {},
+		lastTrackRefresh = 0,
 		wasPaused = false,
 		speedMultiplier = 1,
 	}
@@ -99,17 +101,32 @@ function AnimationCuller._unregister(self: typeof(AnimationCuller.new()), inst: 
 	end
 end
 
-function AnimationCuller._applyAnimState(_self: typeof(AnimationCuller.new()), entry: AnimEntry, speed: number, shouldPause: boolean)
-	if entry.wasPaused == shouldPause and entry.speedMultiplier == speed then
+local TRACK_REFRESH_INTERVAL = 60
+
+function AnimationCuller._refreshTracks(_self: typeof(AnimationCuller.new()), entry: AnimEntry)
+	local now = os.clock()
+	if now - entry.lastTrackRefresh < TRACK_REFRESH_INTERVAL and #entry.cachedTracks > 0 then
 		return
 	end
-
 	local animator = entry.animator
 	if not animator then
 		return
 	end
+	entry.cachedTracks = animator:GetPlayingAnimationTracks()
+	entry.lastTrackRefresh = now
+end
 
-	local tracks = animator:GetPlayingAnimationTracks()
+function AnimationCuller._applyAnimState(self: typeof(AnimationCuller.new()), entry: AnimEntry, speed: number, shouldPause: boolean)
+	if entry.wasPaused == shouldPause and entry.speedMultiplier == speed then
+		return
+	end
+
+	if not entry.animator then
+		return
+	end
+
+	self:_refreshTracks(entry)
+	local tracks = entry.cachedTracks
 
 	if shouldPause and not entry.wasPaused then
 		for _, track in tracks do

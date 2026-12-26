@@ -43,7 +43,7 @@ function FrustumCuller.new(config: FrustumConfig?)
 		_batchIndex = 1,
 		_connection = nil :: RBXScriptConnection?,
 		_tagConnections = {} :: { RBXScriptConnection },
-		_cosMargin = math.cos(math.rad(cfg.marginDegrees)),
+		_cosMargin = math.cos(math.rad(45 + cfg.marginDegrees)),
 	}, FrustumCuller)
 
 	return self
@@ -78,11 +78,14 @@ function FrustumCuller._getPosition(_self: typeof(FrustumCuller.new()), inst: In
 end
 
 function FrustumCuller._isInFrustum(self: typeof(FrustumCuller.new()), camCF: CFrame, objPos: Vector3): boolean
-	local toObj = (objPos - camCF.Position).Unit
+	local delta = objPos - camCF.Position
+	local distSq = delta.X * delta.X + delta.Y * delta.Y + delta.Z * delta.Z
+	if distSq < 1 then
+		return true
+	end
 	local forward = camCF.LookVector
-
-	local dot = forward:Dot(toObj)
-	return dot >= 0 and dot >= (1 - self._cosMargin) * 0.3
+	local dot = forward:Dot(delta) / math.sqrt(distSq)
+	return dot >= self._cosMargin
 end
 
 function FrustumCuller._setVisible(_self: typeof(FrustumCuller.new()), entry: FrustumEntry, visible: boolean)

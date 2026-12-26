@@ -172,9 +172,22 @@ function OptimizationOrchestrator.onQualityChanged(self: typeof(OptimizationOrch
 	if tierName == self._currentTier then
 		return
 	end
-	self:destroy()
-	self:initialize(tierName)
-	self:start()
+	self._currentTier = tierName
+	local d = TIER_DISTANCES[tierName] or TIER_DISTANCES.Medium
+
+	if self._lod then
+		self._lod:updateDistances({
+			fullDistance = d.lodFull,
+			mediumDistance = d.lodMedium,
+			lowDistance = d.lodLow,
+			billboardDistance = d.lodBillboard,
+			hideDistance = d.lodHide,
+		})
+	end
+
+	if self._streaming then
+		self._streaming:applyStreamingSettings(tierName)
+	end
 end
 
 function OptimizationOrchestrator.getGarbageReducer(self: typeof(OptimizationOrchestrator.new())): typeof(GarbageReducer.new())?

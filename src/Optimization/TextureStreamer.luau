@@ -19,6 +19,7 @@ type TextureEntry = {
 	instance: BasePart,
 	decals: { Decal | Texture },
 	surfaceAppearances: { SurfaceAppearance },
+	saOriginalParents: { BasePart },
 	currentQuality: number,
 }
 
@@ -39,6 +40,10 @@ function TextureStreamer.new(config: TextureConfig?)
 		batchSize = 30,
 	}
 
+	local storageFolder = Instance.new("Folder")
+	storageFolder.Name = "ECC_TextureStorage"
+	storageFolder.Parent = game:GetService("ReplicatedStorage")
+
 	local self = setmetatable({
 		_config = cfg,
 		_entries = {} :: { TextureEntry },
@@ -46,6 +51,7 @@ function TextureStreamer.new(config: TextureConfig?)
 		_batchIndex = 1,
 		_connection = nil :: RBXScriptConnection?,
 		_tagConnections = {} :: { RBXScriptConnection },
+		_storageFolder = storageFolder,
 	}, TextureStreamer)
 
 	return self
@@ -73,10 +79,16 @@ function TextureStreamer._register(self: typeof(TextureStreamer.new()), inst: In
 	local part = inst :: BasePart
 	local decals, surfaces = self:_collectTextures(part)
 
+	local saParents: { BasePart } = {}
+	for _ in surfaces do
+		table.insert(saParents, part)
+	end
+
 	local entry: TextureEntry = {
 		instance = part,
 		decals = decals,
 		surfaceAppearances = surfaces,
+		saOriginalParents = saParents,
 		currentQuality = 1,
 	}
 	table.insert(self._entries, entry)
@@ -92,7 +104,7 @@ function TextureStreamer._unregister(self: typeof(TextureStreamer.new()), inst: 
 	end
 end
 
-function TextureStreamer._applyQuality(_self: typeof(TextureStreamer.new()), entry: TextureEntry, quality: number)
+function TextureStreamer._applyQuality(self: typeof(TextureStreamer.new()), entry: TextureEntry, quality: number)
 	if entry.currentQuality == quality then
 		return
 	end
@@ -102,22 +114,22 @@ function TextureStreamer._applyQuality(_self: typeof(TextureStreamer.new()), ent
 		for _, decal in entry.decals do
 			decal.Transparency = 0
 		end
-		for _, sa in entry.surfaceAppearances do
-			sa.Parent = entry.instance
+		for i, sa in entry.surfaceAppearances do
+			sa.Parent = entry.saOriginalParents[i]
 		end
 	elseif quality == 0.5 then
 		for _, decal in entry.decals do
 			decal.Transparency = 0.3
 		end
 		for _, sa in entry.surfaceAppearances do
-			sa.Parent = nil
+			sa.Parent = self._storageFolder
 		end
 	else
 		for _, decal in entry.decals do
 			decal.Transparency = 1
 		end
 		for _, sa in entry.surfaceAppearances do
-			sa.Parent = nil
+			sa.Parent = self._storageFolder
 		end
 	end
 end
@@ -192,6 +204,9 @@ function TextureStreamer.destroy(self: typeof(TextureStreamer.new()))
 		self:_applyQuality(entry, 1)
 	end
 	table.clear(self._entries)
+	if self._storageFolder then
+		self._storageFolder:Destroy()
+	end
 end
 
 return TextureStreamer

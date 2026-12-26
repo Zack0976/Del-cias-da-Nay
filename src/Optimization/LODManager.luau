@@ -101,11 +101,11 @@ function LODManager._determineTier(self: typeof(LODManager.new()), distSq: numbe
 end
 
 function LODManager._setEffectsEnabled(_self: typeof(LODManager.new()), inst: Instance, enabled: boolean)
-	for _, className in EFFECT_CLASSES do
-		for _, effect in inst:GetDescendants() do
-			if effect:IsA(className) then
-				(effect :: any).Enabled = enabled
-			end
+	for _, desc in inst:GetDescendants() do
+		if desc:IsA("ParticleEmitter") or desc:IsA("Fire") or desc:IsA("Smoke")
+			or desc:IsA("Sparkles") or desc:IsA("Beam") or desc:IsA("Trail")
+			or desc:IsA("PointLight") or desc:IsA("SpotLight") or desc:IsA("SurfaceLight") then
+			(desc :: any).Enabled = enabled
 		end
 	end
 end
@@ -142,38 +142,18 @@ function LODManager._applyTier(self: typeof(LODManager.new()), entry: LODEntry, 
 		inst.Transparency = 0
 	end
 
-	if tier == "Full" then
-		self:_setEffectsEnabled(inst, true)
-		for _, detail in CollectionService:GetTagged(TAG_LOD_DETAIL) do
-			if detail:IsDescendantOf(inst) and detail:IsA("BasePart") then
-				(detail :: BasePart).Transparency = 0
-			end
-		end
-	elseif tier == "Medium" then
-		self:_setEffectsEnabled(inst, true)
-		for _, detail in CollectionService:GetTagged(TAG_LOD_DETAIL) do
-			if detail:IsDescendantOf(inst) and detail:IsA("BasePart") then
-				(detail :: BasePart).Transparency = 1
-			end
-		end
-	elseif tier == "Low" then
-		self:_setEffectsEnabled(inst, false)
-		for _, detail in CollectionService:GetTagged(TAG_LOD_DETAIL) do
-			if detail:IsDescendantOf(inst) and detail:IsA("BasePart") then
-				(detail :: BasePart).Transparency = 1
-			end
-		end
-	elseif tier == "Billboard" then
-		self:_setEffectsEnabled(inst, false)
-		for _, detail in CollectionService:GetTagged(TAG_LOD_DETAIL) do
-			if detail:IsDescendantOf(inst) and detail:IsA("BasePart") then
-				(detail :: BasePart).Transparency = 1
-			end
-		end
-		if inst:IsA("Model") then
-			for _, part in inst:GetDescendants() do
-				if part:IsA("BasePart") and not CollectionService:HasTag(part, TAG_LOD_BILLBOARD) then
-					(part :: BasePart).Transparency = 1
+	local detailTransparency = if tier == "Full" then 0 else 1
+	local effectsEnabled = tier == "Full" or tier == "Medium"
+
+	self:_setEffectsEnabled(inst, effectsEnabled)
+
+	if inst:IsA("Model") then
+		for _, desc in inst:GetDescendants() do
+			if desc:IsA("BasePart") then
+				if CollectionService:HasTag(desc, TAG_LOD_DETAIL) then
+					(desc :: BasePart).Transparency = detailTransparency
+				elseif tier == "Billboard" and not CollectionService:HasTag(desc, TAG_LOD_BILLBOARD) then
+					(desc :: BasePart).Transparency = 1
 				end
 			end
 		end

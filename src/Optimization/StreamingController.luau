@@ -66,7 +66,7 @@ end
 function StreamingController.applyStreamingSettings(self: typeof(StreamingController.new()), tierName: string)
 	self._currentTier = tierName
 
-	if not Workspace:FindFirstChild("StreamingEnabled") then
+	if not (Workspace :: any).StreamingEnabled then
 		return
 	end
 
