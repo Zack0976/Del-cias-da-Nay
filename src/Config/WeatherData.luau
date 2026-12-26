@@ -34,11 +34,11 @@ local WeatherData = {}
 
 WeatherData.Clear: WeatherState = {
 	Name = "Clear",
-	FogDensityMult = 0.6,
+	FogDensityMult = 1.0,
 	FogColorDay = Color3.fromRGB(180, 170, 155),
 	FogColorNight = Color3.fromRGB(20, 18, 25),
-	HazeMult = 0.8,
-	GlareMult = 1.0,
+	HazeMult = 1.0,
+	GlareMult = 0.8,
 	AmbientMult = 1.0,
 	BrightnessMult = 1.0,
 	Saturation = -0.15,

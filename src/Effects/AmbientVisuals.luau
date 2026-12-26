@@ -218,7 +218,6 @@ function AmbientVisuals._setupFog(self: typeof(AmbientVisuals.new()), cfg: Visua
 		return
 	end
 
-	-- Pega o Atmosphere existente ou cria um
 	local atmo = Lighting:FindFirstChild("ECC_Atmosphere") :: Atmosphere?
 	if not atmo then
 		atmo = Instance.new("Atmosphere")
@@ -227,16 +226,14 @@ function AmbientVisuals._setupFog(self: typeof(AmbientVisuals.new()), cfg: Visua
 	end
 	self._fog = atmo
 
-	-- Aplica a neblina base com transição suave
-	local tweenInfo = TweenInfo.new(3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-	TweenService:Create(atmo, tweenInfo, {
-		Density = cfg.fogDensity,
-		Offset = 0.25,
-		Color = cfg.fogColor,
-		Decay = cfg.fogColor:Lerp(Color3.fromRGB(100, 95, 85), 0.3),
-		Haze = cfg.fogDensity * 0.6,
-		Glare = 0.08,
-	}):Play()
+	-- Aplica neblina IMEDIATAMENTE (sem tween, sem espera)
+	-- Isso garante que a neblina aparece ANTES do clima ter chance de rodar
+	atmo.Density = cfg.fogDensity
+	atmo.Offset = 0.25
+	atmo.Color = cfg.fogColor
+	atmo.Decay = cfg.fogColor:Lerp(Color3.fromRGB(100, 95, 85), 0.3)
+	atmo.Haze = cfg.fogDensity * 4
+	atmo.Glare = 0.08
 end
 
 -- ═══════════════════════════════════════════
