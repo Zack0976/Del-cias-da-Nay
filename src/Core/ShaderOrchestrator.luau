@@ -21,6 +21,7 @@ local AtmosphereController = require(script.Parent.Parent.Effects.AtmosphereCont
 local ReflectionSystem = require(script.Parent.Parent.Effects.ReflectionSystem)
 local WeatherEngine = require(script.Parent.Parent.Weather.WeatherEngine)
 local TimeOfDayController = require(script.Parent.Parent.Core.TimeOfDayController)
+local OptimizationOrchestrator = require(script.Parent.OptimizationOrchestrator)
 local WeatherData = require(script.Parent.Parent.Config.WeatherData)
 local QualityPresets = require(script.Parent.Parent.Config.QualityPresets)
 
@@ -37,6 +38,7 @@ export type OrchestratorInstance = typeof(setmetatable({} :: {
 	reflections: ReflectionSystem.ReflectionInstance,
 	weather: WeatherEngine.WeatherEngineInstance,
 	timeController: TimeOfDayController.TimeControllerInstance,
+	optimization: typeof(OptimizationOrchestrator.new()),
 	_connections: { RBXScriptConnection },
 	_initialized: boolean,
 }, ShaderOrchestrator))
@@ -53,6 +55,7 @@ function ShaderOrchestrator.new(): OrchestratorInstance
 	self.reflections = ReflectionSystem.new()
 	self.weather = WeatherEngine.new()
 	self.timeController = TimeOfDayController.new()
+	self.optimization = OptimizationOrchestrator.new()
 
 	return self
 end
@@ -68,10 +71,13 @@ function ShaderOrchestrator.initialize(self: OrchestratorInstance)
 	local preset = self.profiler.currentPreset
 	self:_applyFullPreset(preset)
 
+	self.optimization:initialize(preset.Tier)
+
 	self.profiler:start()
 	self.particles:start()
 	self.reflections:start()
 	self.timeController:start()
+	self.optimization:start()
 
 	local player = Players.LocalPlayer
 	if player then
@@ -87,6 +93,7 @@ function ShaderOrchestrator.initialize(self: OrchestratorInstance)
 
 	table.insert(self._connections, self.profiler.onPresetChanged.Event:Connect(function(newPreset)
 		self:_applyFullPreset(newPreset)
+		self.optimization:onQualityChanged(newPreset.Tier)
 	end))
 
 	table.insert(self._connections, self.weather.onWeatherChanged.Event:Connect(function(weatherState)
@@ -164,9 +171,10 @@ function ShaderOrchestrator.getDebugInfo(self: OrchestratorInstance): string
 	local tier = self.profiler.currentPreset.Tier
 	local weather = self.weather:getCurrentWeather().Name
 	local time = self.timeController:getTimeString()
+	local optStats = self.optimization:getStats()
 	return string.format(
-		"FPS: %.0f | Tier: %s | Weather: %s | Time: %s",
-		fps, tier, weather, time
+		"FPS: %.0f | Tier: %s | Weather: %s | Time: %s\n%s",
+		fps, tier, weather, time, optStats
 	)
 end
 
@@ -181,6 +189,7 @@ function ShaderOrchestrator.destroy(self: OrchestratorInstance)
 	self.reflections:destroy()
 	self.weather:destroy()
 	self.timeController:destroy()
+	self.optimization:destroy()
 end
 
 return ShaderOrchestrator
