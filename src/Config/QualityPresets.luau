@@ -161,14 +161,16 @@ QualityPresets.Potato: QualityPreset = {
 	TargetFPS = 45,
 }
 
+local _orderedTiers: { QualityPreset } = {
+	QualityPresets.Ultra,
+	QualityPresets.High,
+	QualityPresets.Medium,
+	QualityPresets.Low,
+	QualityPresets.Potato,
+}
+
 function QualityPresets.getOrderedTiers(): { QualityPreset }
-	return {
-		QualityPresets.Ultra,
-		QualityPresets.High,
-		QualityPresets.Medium,
-		QualityPresets.Low,
-		QualityPresets.Potato,
-	}
+	return _orderedTiers
 end
 
 return QualityPresets

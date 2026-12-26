@@ -2,7 +2,7 @@
 --[[
 	DebugHUD: HUD minimalista para monitorar performance em tempo real.
 	Mostra FPS, tier de qualidade, clima e horário.
-	Ativável via chat "/debugshaders" ou tecla F9.
+	Ativável via tecla F8.
 
 	Leve: um TextLabel atualizado a cada 0.5s.
 ]]
@@ -70,7 +70,7 @@ function DebugHUD.start(self: DebugHUDInstance)
 
 	self._inputConn = UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then return end
-		if input.KeyCode == Enum.KeyCode.F9 then
+		if input.KeyCode == Enum.KeyCode.F8 then
 			self:toggle()
 		end
 	end)

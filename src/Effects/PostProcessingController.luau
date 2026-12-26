@@ -22,18 +22,21 @@ export type PPInstance = typeof(setmetatable({} :: {
 	colorCorrection: ColorCorrectionEffect?,
 	sunRays: SunRaysEffect?,
 	depthOfField: DepthOfFieldEffect?,
-	_activeTweens: { Tween },
+	_bloomTween: Tween?,
+	_sunRaysTween: Tween?,
+	_colorGradingTween: Tween?,
+	_bloomDisableVersion: number,
 }, PostProcessingController))
 
 function PostProcessingController.new(): PPInstance
 	local self = setmetatable({}, PostProcessingController) :: any
-	self._activeTweens = {}
+	self._bloomDisableVersion = 0
 	self:_ensureInstances()
 	return self
 end
 
 function PostProcessingController._ensureInstances(self: PPInstance)
-	self.bloom = Lighting:FindFirstChildOfClass("BloomEffect")
+	self.bloom = Lighting:FindFirstChild("ECC_Bloom") :: BloomEffect?
 	if not self.bloom then
 		local b = Instance.new("BloomEffect")
 		b.Name = "ECC_Bloom"
@@ -42,7 +45,7 @@ function PostProcessingController._ensureInstances(self: PPInstance)
 		self.bloom = b
 	end
 
-	self.colorCorrection = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	self.colorCorrection = Lighting:FindFirstChild("ECC_ColorCorrection") :: ColorCorrectionEffect?
 	if not self.colorCorrection then
 		local cc = Instance.new("ColorCorrectionEffect")
 		cc.Name = "ECC_ColorCorrection"
@@ -51,7 +54,7 @@ function PostProcessingController._ensureInstances(self: PPInstance)
 		self.colorCorrection = cc
 	end
 
-	self.sunRays = Lighting:FindFirstChildOfClass("SunRaysEffect")
+	self.sunRays = Lighting:FindFirstChild("ECC_SunRays") :: SunRaysEffect?
 	if not self.sunRays then
 		local sr = Instance.new("SunRaysEffect")
 		sr.Name = "ECC_SunRays"
@@ -60,7 +63,7 @@ function PostProcessingController._ensureInstances(self: PPInstance)
 		self.sunRays = sr
 	end
 
-	self.depthOfField = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")
+	self.depthOfField = Lighting:FindFirstChild("ECC_DepthOfField") :: DepthOfFieldEffect?
 	if not self.depthOfField then
 		local dof = Instance.new("DepthOfFieldEffect")
 		dof.Name = "ECC_DepthOfField"
@@ -70,34 +73,37 @@ function PostProcessingController._ensureInstances(self: PPInstance)
 	end
 end
 
-function PostProcessingController._cancelTweens(self: PPInstance)
-	for _, tw in self._activeTweens do
+function PostProcessingController._cancelTween(self: PPInstance, field: string)
+	local tw = (self :: any)[field] :: Tween?
+	if tw then
 		tw:Cancel()
+		;(self :: any)[field] = nil
 	end
-	table.clear(self._activeTweens)
 end
 
-function PostProcessingController._tween(self: PPInstance, instance: Instance, props: { [string]: any }, info: TweenInfo?)
+function PostProcessingController._tweenEffect(self: PPInstance, field: string, instance: Instance, props: { [string]: any }, info: TweenInfo?)
+	self:_cancelTween(field)
 	local tw = TweenService:Create(instance, info or TWEEN_INFO, props)
-	table.insert(self._activeTweens, tw)
+	;(self :: any)[field] = tw
 	tw:Play()
 end
 
 function PostProcessingController.applyPreset(self: PPInstance, preset: QualityPreset)
-	self:_cancelTweens()
-
 	if self.bloom then
 		if preset.BloomEnabled then
+			self._bloomDisableVersion += 1
 			self.bloom.Enabled = true
-			self:_tween(self.bloom, {
+			self:_tweenEffect("_bloomTween", self.bloom, {
 				Intensity = preset.BloomIntensity,
 				Size = preset.BloomSize,
 				Threshold = preset.BloomThreshold,
 			})
 		else
-			self:_tween(self.bloom, { Intensity = 0 }, FAST_TWEEN)
+			self._bloomDisableVersion += 1
+			local version = self._bloomDisableVersion
+			self:_tweenEffect("_bloomTween", self.bloom, { Intensity = 0 }, FAST_TWEEN)
 			task.delay(0.6, function()
-				if self.bloom then
+				if self.bloom and self._bloomDisableVersion == version then
 					self.bloom.Enabled = false
 				end
 			end)
@@ -111,11 +117,12 @@ function PostProcessingController.applyPreset(self: PPInstance, preset: QualityP
 	if self.sunRays then
 		if preset.SunRaysEnabled then
 			self.sunRays.Enabled = true
-			self:_tween(self.sunRays, {
+			self:_tweenEffect("_sunRaysTween", self.sunRays, {
 				Intensity = preset.SunRaysIntensity,
 				Spread = 0.8,
 			})
 		else
+			self:_cancelTween("_sunRaysTween")
 			self.sunRays.Enabled = false
 		end
 	end
@@ -133,7 +140,7 @@ end
 
 function PostProcessingController.applyColorGrading(self: PPInstance, saturation: number, contrast: number, tintColor: Color3)
 	if self.colorCorrection and self.colorCorrection.Enabled then
-		self:_tween(self.colorCorrection, {
+		self:_tweenEffect("_colorGradingTween", self.colorCorrection, {
 			Saturation = saturation,
 			Contrast = contrast,
 			TintColor = tintColor,
@@ -141,8 +148,18 @@ function PostProcessingController.applyColorGrading(self: PPInstance, saturation
 	end
 end
 
+function PostProcessingController.setColorGradingDirect(self: PPInstance, saturation: number, contrast: number, tintColor: Color3)
+	if self.colorCorrection and self.colorCorrection.Enabled then
+		self.colorCorrection.Saturation = saturation
+		self.colorCorrection.Contrast = contrast
+		self.colorCorrection.TintColor = tintColor
+	end
+end
+
 function PostProcessingController.destroy(self: PPInstance)
-	self:_cancelTweens()
+	self:_cancelTween("_bloomTween")
+	self:_cancelTween("_sunRaysTween")
+	self:_cancelTween("_colorGradingTween")
 end
 
 return PostProcessingController

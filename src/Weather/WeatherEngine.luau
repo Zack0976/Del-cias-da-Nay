@@ -36,7 +36,9 @@ export type WeatherEngineInstance = typeof(setmetatable({} :: {
 	onWeatherChanged: BindableEvent,
 	-- Quality
 	_particleMultiplier: number,
+	_lastWindSpeed: number,
 	_heartbeatConn: RBXScriptConnection?,
+	_charConn: RBXScriptConnection?,
 	-- Auto-change
 	_autoChangeEnabled: boolean,
 	_nextChangeTime: number,
@@ -52,6 +54,7 @@ function WeatherEngine.new(): WeatherEngineInstance
 	self.transitionSpeed = 0.1
 	self.isTransitioning = false
 	self._particleMultiplier = 1.0
+	self._lastWindSpeed = 0
 	self.onWeatherChanged = Instance.new("BindableEvent")
 	self._autoChangeEnabled = true
 	self._nextChangeTime = os.clock() + math.random(120, 300)
@@ -62,7 +65,20 @@ function WeatherEngine.new(): WeatherEngineInstance
 end
 
 function WeatherEngine.start(self: WeatherEngineInstance)
+	if self._heartbeatConn then
+		self._heartbeatConn:Disconnect()
+		self._heartbeatConn = nil
+	end
+
 	self:_setupParticlePool()
+
+	local player = Players.LocalPlayer
+	if player and not self._charConn then
+		self._charConn = player.CharacterAdded:Connect(function()
+			task.wait(0.3)
+			self:_setupParticlePool()
+		end)
+	end
 
 	self._heartbeatConn = RunService.Heartbeat:Connect(function(dt: number)
 		self:_update(dt)
@@ -170,15 +186,6 @@ function WeatherEngine._update(self: WeatherEngineInstance, dt: number)
 end
 
 function WeatherEngine._updateParticles(self: WeatherEngineInstance, weather: WeatherState)
-	-- Re-attach if character respawned
-	local player = Players.LocalPlayer
-	if player and player.Character then
-		local root = player.Character:FindFirstChild("HumanoidRootPart")
-		if root and self.rainAttachment and self.rainAttachment.Parent ~= root then
-			self:_setupParticlePool()
-		end
-	end
-
 	if self.rainEmitter then
 		if weather.HasRain then
 			self.rainEmitter.Enabled = true
@@ -193,7 +200,10 @@ function WeatherEngine._updateParticles(self: WeatherEngineInstance, weather: We
 		if weather.HasDust then
 			self.dustEmitter.Enabled = true
 			self.dustEmitter.Rate = math.floor(weather.DustIntensity * 80 * self._particleMultiplier)
-			self.dustEmitter.Speed = NumberRange.new(weather.WindSpeed * 0.5, weather.WindSpeed)
+			if self._lastWindSpeed ~= weather.WindSpeed then
+				self._lastWindSpeed = weather.WindSpeed
+				self.dustEmitter.Speed = NumberRange.new(weather.WindSpeed * 0.5, weather.WindSpeed)
+			end
 		else
 			self.dustEmitter.Enabled = false
 			self.dustEmitter.Rate = 0
@@ -203,20 +213,27 @@ end
 
 function WeatherEngine._autoChangeWeather(self: WeatherEngineInstance)
 	local weights = WeatherData.getRandomWeight()
+	local candidates = {}
 	local totalWeight = 0
-	for _, w in weights do
-		totalWeight += w
+
+	for name, w in weights do
+		if name ~= self.currentWeather.Name then
+			table.insert(candidates, { name = name, weight = w })
+			totalWeight += w
+		end
 	end
+
+	if totalWeight <= 0 or #candidates == 0 then return end
 
 	local roll = math.random() * totalWeight
 	local cumulative = 0
+	local all = WeatherData.getAll()
 
-	for name, w in weights do
-		cumulative += w
+	for _, entry in candidates do
+		cumulative += entry.weight
 		if roll <= cumulative then
-			local all = WeatherData.getAll()
-			local newWeather = all[name]
-			if newWeather and newWeather.Name ~= self.currentWeather.Name then
+			local newWeather = all[entry.name]
+			if newWeather then
 				self:transitionTo(newWeather)
 			end
 			return
@@ -254,6 +271,9 @@ end
 function WeatherEngine.destroy(self: WeatherEngineInstance)
 	if self._heartbeatConn then
 		self._heartbeatConn:Disconnect()
+	end
+	if self._charConn then
+		self._charConn:Disconnect()
 	end
 	if self.rainEmitter then
 		self.rainEmitter:Destroy()

@@ -22,6 +22,9 @@ local ReflectionSystem = require(script.Parent.Parent.Effects.ReflectionSystem)
 local WeatherEngine = require(script.Parent.Parent.Weather.WeatherEngine)
 local TimeOfDayController = require(script.Parent.Parent.Core.TimeOfDayController)
 local WeatherData = require(script.Parent.Parent.Config.WeatherData)
+local QualityPresets = require(script.Parent.Parent.Config.QualityPresets)
+
+type QualityPreset = QualityPresets.QualityPreset
 
 local ShaderOrchestrator = {}
 ShaderOrchestrator.__index = ShaderOrchestrator
@@ -43,7 +46,6 @@ function ShaderOrchestrator.new(): OrchestratorInstance
 	self._connections = {}
 	self._initialized = false
 
-	-- Instanciar subsistemas
 	self.profiler = DeviceProfiler.new()
 	self.particles = ParticleThrottler.new()
 	self.postProcess = PostProcessingController.new()
@@ -59,40 +61,34 @@ function ShaderOrchestrator.initialize(self: OrchestratorInstance)
 	if self._initialized then return end
 	self._initialized = true
 
-	-- Configuração inicial de Lighting para cenário pós-apocalíptico
-	Lighting.Technology = Enum.Technology.Future
 	Lighting.EnvironmentDiffuseScale = 0.5
 	Lighting.EnvironmentSpecularScale = 0.3
-	Lighting.GeographicLatitude = -15 -- Brasil
+	Lighting.GeographicLatitude = -15
 
-	-- Aplicar preset inicial baseado no dispositivo
 	local preset = self.profiler.currentPreset
 	self:_applyFullPreset(preset)
 
-	-- Iniciar subsistemas
 	self.profiler:start()
 	self.particles:start()
 	self.reflections:start()
 	self.timeController:start()
 
-	-- Aguardar character para partículas de clima
 	local player = Players.LocalPlayer
 	if player then
 		if player.Character then
 			self.weather:start()
+		else
+			table.insert(self._connections, player.CharacterAdded:Once(function()
+				task.wait(0.5)
+				self.weather:start()
+			end))
 		end
-		table.insert(self._connections, player.CharacterAdded:Connect(function()
-			task.wait(0.5)
-			self.weather:start()
-		end))
 	end
 
-	-- Reagir a mudanças de qualidade automáticas
 	table.insert(self._connections, self.profiler.onPresetChanged.Event:Connect(function(newPreset)
 		self:_applyFullPreset(newPreset)
 	end))
 
-	-- Sincronizar clima com atmosfera e pós-processamento
 	table.insert(self._connections, self.weather.onWeatherChanged.Event:Connect(function(weatherState)
 		local isNight = self.timeController:isNight()
 		self.atmosphere:applyWeather(weatherState, isNight)
@@ -104,42 +100,45 @@ function ShaderOrchestrator.initialize(self: OrchestratorInstance)
 		self.reflections:setWetMode(weatherState.HasRain)
 	end))
 
-	-- Sincronizar hora com color grading
-	table.insert(self._connections, self.timeController.onTimeChanged.Event:Connect(function(clockTime, alpha, prev, next_kf)
+	table.insert(self._connections, self.timeController.onTimeChanged.Event:Connect(function(_clockTime, alpha, prev, next_kf)
 		local lerped_sat = prev.Saturation + (next_kf.Saturation - prev.Saturation) * alpha
 		local lerped_con = prev.Contrast + (next_kf.Contrast - prev.Contrast) * alpha
 		local lerped_tint = prev.TintColor:Lerp(next_kf.TintColor, alpha)
 
-		-- Mesclar com weather
 		local w = self.weather:getCurrentWeather()
 		local finalSat = (lerped_sat + w.Saturation) / 2
 		local finalCon = (lerped_con + w.Contrast) / 2
 		local finalTint = lerped_tint:Lerp(w.TintColor, 0.4)
 
-		self.postProcess:applyColorGrading(finalSat, finalCon, finalTint)
+		self.postProcess:setColorGradingDirect(finalSat, finalCon, finalTint)
 	end))
 
-	-- Aplicar clima inicial
 	self.weather:setWeatherImmediate(WeatherData.Clear)
 end
 
-function ShaderOrchestrator._applyFullPreset(self: OrchestratorInstance, preset: any)
+function ShaderOrchestrator._applyFullPreset(self: OrchestratorInstance, preset: QualityPreset)
+	local tier = preset.Tier
+	if tier == "Ultra" or tier == "High" then
+		Lighting.Technology = Enum.Technology.Future
+	else
+		Lighting.Technology = Enum.Technology.ShadowMap
+	end
+
 	self.postProcess:applyPreset(preset)
 	self.atmosphere:applyPreset(preset)
 	self.reflections:applyPreset(preset)
 	self.particles:applyPreset(preset)
 	self.weather:applyPreset(preset)
 
-	-- Lighting quality
-	if preset.GlobalShadows ~= nil then
-		Lighting.GlobalShadows = preset.GlobalShadows
-	end
-	if preset.ShadowMapSize ~= nil then
-		Lighting.ShadowSoftness = preset.ShadowMapSize * 0.25
+	Lighting.GlobalShadows = preset.GlobalShadows
+	Lighting.ShadowSoftness = preset.ShadowMapSize * 0.25
+
+	if preset.StreamingRadius > 0 then
+		workspace.StreamingMinRadius = math.min(preset.StreamingRadius, 512)
+		workspace.StreamingTargetRadius = preset.StreamingRadius
 	end
 end
 
--- API pública para o jogo
 function ShaderOrchestrator.setWeather(self: OrchestratorInstance, weatherName: string)
 	local all = WeatherData.getAll()
 	local weather = all[weatherName]

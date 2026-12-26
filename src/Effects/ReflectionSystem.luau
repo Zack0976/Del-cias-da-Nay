@@ -29,6 +29,7 @@ export type ReflectionInstance = typeof(setmetatable({} :: {
 	_surfaces: { BasePart },
 	_originalMaterials: { [BasePart]: { Material: Enum.Material, Reflectance: number } },
 	_wetMode: boolean,
+	_lastReflectance: number,
 	_heartbeatConn: RBXScriptConnection?,
 	_tagConn: RBXScriptConnection?,
 	_tagRemoveConn: RBXScriptConnection?,
@@ -42,6 +43,7 @@ function ReflectionSystem.new(): ReflectionInstance
 	self._surfaces = {}
 	self._originalMaterials = {}
 	self._wetMode = false
+	self._lastReflectance = -1
 	return self
 end
 
@@ -108,6 +110,9 @@ function ReflectionSystem._updateReflections(self: ReflectionInstance)
 		targetReflectance *= 1.3
 	end
 
+	if self._lastReflectance == targetReflectance then return end
+	self._lastReflectance = targetReflectance
+
 	for _, part in self._surfaces do
 		if part.Parent then
 			part.Reflectance = targetReflectance
@@ -130,10 +135,17 @@ end
 
 function ReflectionSystem.setWetMode(self: ReflectionInstance, wet: boolean)
 	self._wetMode = wet
+	self._lastReflectance = -1
 	if wet then
 		for _, obj in CollectionService:GetTagged(WET_TAG) do
 			if obj:IsA("BasePart") then
 				self:_registerSurface(obj :: BasePart)
+			end
+		end
+	else
+		for _, obj in CollectionService:GetTagged(WET_TAG) do
+			if obj:IsA("BasePart") and not CollectionService:HasTag(obj, REFLECTIVE_TAG) then
+				self:_unregisterSurface(obj :: BasePart)
 			end
 		end
 	end

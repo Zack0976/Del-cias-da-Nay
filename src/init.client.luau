@@ -13,14 +13,19 @@
 		ShaderSystem:pauseTime(true)   -- congela horário
 		ShaderSystem:setAutoWeather(false) -- desliga clima automático
 
-		-- Debug
+		-- Debug (F8 para toggle)
 		print(ShaderSystem:getDebugInfo())
 ]]
 
 local ShaderOrchestrator = require(script.Core.ShaderOrchestrator)
+local DebugHUD = require(script.Core.DebugHUD)
 
 local system = ShaderOrchestrator.new()
 system:initialize()
 
--- Expõe módulo para outros scripts acessarem via require
+local hud = DebugHUD.new(function()
+	return system:getDebugInfo()
+end)
+hud:start()
+
 return system

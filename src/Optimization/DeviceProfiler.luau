@@ -7,7 +7,6 @@
 
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local Stats = game:GetService("Stats")
 
 local QualityPresets = require(script.Parent.Parent.Config.QualityPresets)
 
@@ -21,6 +20,7 @@ export type DeviceProfilerInstance = typeof(setmetatable({} :: {
 	fpsHistory: { number },
 	historySize: number,
 	sampleIndex: number,
+	_runningSum: number,
 	downgradeCooldown: number,
 	upgradeCooldown: number,
 	onPresetChanged: BindableEvent,
@@ -39,6 +39,7 @@ function DeviceProfiler.new(): DeviceProfilerInstance
 	self.fpsHistory = table.create(FPS_HISTORY_SIZE, 60)
 	self.historySize = FPS_HISTORY_SIZE
 	self.sampleIndex = 1
+	self._runningSum = FPS_HISTORY_SIZE * 60
 	self.downgradeCooldown = 0
 	self.upgradeCooldown = 0
 	self.onPresetChanged = Instance.new("BindableEvent")
@@ -51,7 +52,8 @@ function DeviceProfiler._detectInitialTier(self: DeviceProfilerInstance): Qualit
 	local isMobile = UserInputService.TouchEnabled
 		and not UserInputService.KeyboardEnabled
 		and not UserInputService.GamepadEnabled
-	local isTablet = isMobile and (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.X > 1200)
+	local cam = workspace.CurrentCamera
+	local isTablet = isMobile and cam ~= nil and cam.ViewportSize.X > 1200
 	local isConsole = UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled
 
 	if isMobile and not isTablet then
@@ -66,13 +68,15 @@ function DeviceProfiler._detectInitialTier(self: DeviceProfilerInstance): Qualit
 end
 
 function DeviceProfiler.start(self: DeviceProfilerInstance)
-	local belowTargetFrames = 0
-	local aboveTargetFrames = 0
+	local belowSince: number? = nil
+	local aboveSince: number? = nil
 
 	self._heartbeatConn = RunService.Heartbeat:Connect(function(dt: number)
 		local fps = if dt > 0 then 1 / dt else 60
 		fps = math.clamp(fps, 1, 120)
 
+		local oldFps = self.fpsHistory[self.sampleIndex]
+		self._runningSum = self._runningSum - oldFps + fps
 		self.fpsHistory[self.sampleIndex] = fps
 		self.sampleIndex = (self.sampleIndex % self.historySize) + 1
 
@@ -85,36 +89,33 @@ function DeviceProfiler.start(self: DeviceProfilerInstance)
 
 		local avg = self:getAverageFPS()
 		local target = self.currentPreset.TargetFPS
+		local now = os.clock()
 
 		if avg < target - 8 then
-			belowTargetFrames += 1
-			aboveTargetFrames = 0
-			if belowTargetFrames >= target * DOWNGRADE_THRESHOLD_SECONDS and self.downgradeCooldown <= 0 then
+			aboveSince = nil
+			if not belowSince then belowSince = now end
+			if now - (belowSince :: number) >= DOWNGRADE_THRESHOLD_SECONDS and self.downgradeCooldown <= 0 then
 				self:_tryDowngrade()
-				belowTargetFrames = 0
+				belowSince = nil
 				self.downgradeCooldown = DOWNGRADE_COOLDOWN
 			end
 		elseif avg > target + 5 then
-			aboveTargetFrames += 1
-			belowTargetFrames = 0
-			if aboveTargetFrames >= target * UPGRADE_THRESHOLD_SECONDS and self.upgradeCooldown <= 0 then
+			belowSince = nil
+			if not aboveSince then aboveSince = now end
+			if now - (aboveSince :: number) >= UPGRADE_THRESHOLD_SECONDS and self.upgradeCooldown <= 0 then
 				self:_tryUpgrade()
-				aboveTargetFrames = 0
+				aboveSince = nil
 				self.upgradeCooldown = UPGRADE_COOLDOWN
 			end
 		else
-			belowTargetFrames = math.max(0, belowTargetFrames - 1)
-			aboveTargetFrames = math.max(0, aboveTargetFrames - 1)
+			belowSince = nil
+			aboveSince = nil
 		end
 	end)
 end
 
 function DeviceProfiler.getAverageFPS(self: DeviceProfilerInstance): number
-	local sum = 0
-	for _, fps in self.fpsHistory do
-		sum += fps
-	end
-	return sum / self.historySize
+	return self._runningSum / self.historySize
 end
 
 function DeviceProfiler._tryDowngrade(self: DeviceProfilerInstance)
