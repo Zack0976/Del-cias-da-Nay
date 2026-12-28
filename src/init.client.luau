@@ -15,21 +15,12 @@
 
 local ShaderOrchestrator = require(script.Core.ShaderOrchestrator)
 local DebugHUD = require(script.Core.DebugHUD)
-local HeadBob = require(script.Camera.HeadBob)
-local WeaponSway = require(script.Camera.WeaponSway)
 local BulletHoleSystem = require(script.Effects.BulletHoleSystem)
 local FastReload = require(script.Weapons.FastReload)
 
 -- Sistema de shaders e clima
 local system = ShaderOrchestrator.new()
 system:initialize()
-
--- Câmera realista (balanço ao andar + inércia da arma)
-local headBob = HeadBob.new()
-headBob:start()
-
-local weaponSway = WeaponSway.new()
-weaponSway:start()
 
 -- Buracos de bala reais
 local bulletHoles = BulletHoleSystem.new()
@@ -72,8 +63,6 @@ hud:start()
 local profiler = system.profiler
 if profiler and profiler.onPresetChanged then
 	profiler.onPresetChanged.Event:Connect(function(newPreset)
-		headBob:onQualityChanged(newPreset.Tier)
-		weaponSway:onQualityChanged(newPreset.Tier)
 		bulletHoles:onQualityChanged(newPreset.Tier)
 	end)
 end
@@ -81,8 +70,6 @@ end
 -- Exporta para outros scripts usarem
 local api = {
 	system = system,
-	headBob = headBob,
-	weaponSway = weaponSway,
 	bulletHoles = bulletHoles,
 	fastReload = fastReload,
 }
