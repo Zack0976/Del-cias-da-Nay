@@ -1,0 +1,204 @@
+# M16A4 com mira holográfica e laser — pronta para animar
+# Peças separadas: receiver, barrel, muzzle, handguard, front_sight,
+# stock, magazine, charging_handle, trigger, rail_top, holo_sight,
+# laser_module, dust_cover, forward_assist
+
+# ─── LOWER RECEIVER (corpo principal) ───
+_lr_body = box(0.052, 0.038, 0.16)
+  | bevel(vertical, 0.004, segs=2)
+_lr_grip = box(0.028, 0.032, 0.09)
+  | rot(12, 0, 0)
+  | move(0.002, 0, -0.12)
+_lr_guard = box(0.048, 0.006, 0.07)
+  | move(0, 0, -0.09)
+  | cut(box(0.035, 0.01, 0.05), at=(0, 0, -0.09))
+
+# ─── UPPER RECEIVER ───
+_ur_body = box(0.046, 0.034, 0.17)
+  | move(0, 0.036, 0.005)
+_ur_rail = box(0.046, 0.008, 0.18)
+  | move(0, 0.055, 0.005)
+
+receiver = _lr_body
+  | add(_lr_grip)
+  | add(_lr_guard)
+  | add(_ur_body)
+  | add(_ur_rail)
+  | bevel(vertical, 0.002, segs=1)
+  | mat("ar_receiver", color=(0.12, 0.12, 0.13), metallic=0.7, roughness=0.35)
+
+# ─── BARREL (cano) ───
+_barrel_main = cyl(0.011, 0.51, segs=24, axis=z)
+  | move(0, 0.036, 0.34)
+_barrel_profile = cyl(0.013, 0.04, segs=24, axis=z)
+  | move(0, 0.036, 0.09)
+_barrel_gas = cyl(0.005, 0.12, segs=16, axis=z)
+  | move(0, 0.052, 0.22)
+barrel = _barrel_main
+  | add(_barrel_profile)
+  | add(_barrel_gas)
+  | mat("barrel_steel", color=(0.15, 0.15, 0.16), metallic=0.85, roughness=0.25)
+
+# ─── MUZZLE (flash hider) ───
+_muz_base = cyl(0.014, 0.045, segs=24, axis=z)
+  | move(0, 0.036, 0.57)
+_muz_slot1 = box(0.03, 0.004, 0.03)
+  | move(0, 0.036, 0.575)
+_muz_slot2 = box(0.004, 0.03, 0.03)
+  | move(0, 0.036, 0.575)
+muzzle = _muz_base
+  | cut(_muz_slot1)
+  | cut(_muz_slot2)
+  | cut(cyl(0.009, 0.06, segs=16, axis=z), at=(0, 0.036, 0.57))
+  | mat("muzzle_steel", color=(0.10, 0.10, 0.11), metallic=0.9, roughness=0.2)
+
+# ─── HANDGUARD ───
+_hg_outer = cyl(0.024, 0.20, segs=8, axis=z)
+  | move(0, 0.036, 0.20)
+_hg_inner = cyl(0.018, 0.22, segs=8, axis=z)
+  | move(0, 0.036, 0.20)
+_hg_vent1 = box(0.06, 0.004, 0.14)
+  | move(0, 0.056, 0.20)
+_hg_vent2 = box(0.06, 0.004, 0.14)
+  | move(0, 0.016, 0.20)
+handguard = _hg_outer
+  | cut(_hg_inner)
+  | cut(_hg_vent1)
+  | cut(_hg_vent2)
+  | mat("handguard", color=(0.10, 0.11, 0.10), metallic=0.3, roughness=0.6)
+
+# ─── FRONT SIGHT ───
+_fs_base = box(0.012, 0.012, 0.04)
+  | move(0, 0.06, 0.32)
+_fs_post = box(0.003, 0.018, 0.003)
+  | move(0, 0.078, 0.32)
+_fs_wings = box(0.018, 0.005, 0.004)
+  | move(0, 0.075, 0.32)
+front_sight = _fs_base
+  | add(_fs_post)
+  | add(_fs_wings)
+  | mat("sight_metal", color=(0.11, 0.11, 0.12), metallic=0.8, roughness=0.3)
+
+# ─── STOCK (coronha telescópica) ───
+_stk_tube = cyl(0.014, 0.19, segs=16, axis=z)
+  | move(0, 0.02, -0.17)
+_stk_butt = box(0.04, 0.05, 0.06)
+  | bevel(vertical, 0.008, segs=2)
+  | move(0, 0.015, -0.29)
+_stk_plate = box(0.042, 0.055, 0.005)
+  | bevel(vertical, 0.004)
+  | move(0, 0.015, -0.325)
+stock = _stk_tube
+  | add(_stk_butt)
+  | add(_stk_plate)
+  | mat("stock_polymer", color=(0.09, 0.09, 0.09), metallic=0.1, roughness=0.7)
+
+# ─── MAGAZINE (carregador curvo) ───
+_mag_body = box(0.024, 0.036, 0.10)
+  | move(0, -0.005, -0.005)
+_mag_curve = box(0.022, 0.034, 0.03)
+  | rot(5, 0, 0)
+  | move(0, -0.008, -0.07)
+_mag_floor = box(0.026, 0.038, 0.004)
+  | move(0, -0.006, -0.095)
+magazine = _mag_body
+  | add(_mag_curve)
+  | add(_mag_floor)
+  | bevel(vertical, 0.002, segs=1)
+  | mat("magazine_al", color=(0.14, 0.14, 0.15), metallic=0.75, roughness=0.3)
+
+# ─── CHARGING HANDLE ───
+_ch_bar = box(0.006, 0.008, 0.06)
+  | move(0, 0.06, -0.04)
+_ch_latch = box(0.014, 0.01, 0.012)
+  | move(0, 0.06, -0.065)
+charging_handle = _ch_bar
+  | add(_ch_latch)
+  | mat("ch_metal", color=(0.13, 0.13, 0.14), metallic=0.7, roughness=0.35)
+
+# ─── TRIGGER ───
+trigger = box(0.004, 0.018, 0.022)
+  | rot(15, 0, 0)
+  | move(0, -0.015, 0.01)
+  | bevel(vertical, 0.001)
+  | mat("trigger_metal", color=(0.11, 0.11, 0.12), metallic=0.8, roughness=0.3)
+
+# ─── PICATINNY RAIL TOP ───
+_rail_base = box(0.022, 0.006, 0.18)
+  | move(0, 0.058, 0.005)
+_rail_teeth = box(0.022, 0.003, 0.004)
+  | array(40, (0, 0, 0.0045))
+  | move(0, 0.062, -0.08)
+rail_top = _rail_base
+  | add(_rail_teeth)
+  | mat("rail_al", color=(0.12, 0.12, 0.13), metallic=0.75, roughness=0.3)
+
+# ─── HOLOGRAPHIC SIGHT (tipo EOTech) ───
+_hs_base = box(0.034, 0.028, 0.065)
+  | bevel(vertical, 0.004, segs=2)
+  | move(0, 0.08, 0.04)
+_hs_hood_front = box(0.036, 0.04, 0.005)
+  | move(0, 0.09, 0.07)
+_hs_hood_cut = box(0.028, 0.032, 0.006)
+  | move(0, 0.09, 0.07)
+_hs_rear = box(0.036, 0.04, 0.005)
+  | move(0, 0.09, 0.01)
+_hs_buttons = cyl(0.004, 0.005, segs=12, axis=x)
+  | move(0.02, 0.085, 0.03)
+_hs_buttons2 = cyl(0.004, 0.005, segs=12, axis=x)
+  | move(0.02, 0.085, 0.045)
+holo_sight = _hs_base
+  | add(_hs_hood_front)
+  | cut(_hs_hood_cut)
+  | add(_hs_rear)
+  | add(_hs_buttons)
+  | add(_hs_buttons2)
+  | mat("holo_body", color=(0.08, 0.08, 0.09), metallic=0.4, roughness=0.5)
+
+# Lente da mira (vidro verde translúcido)
+_hs_lens = box(0.03, 0.035, 0.003)
+  | move(0, 0.09, 0.07)
+holo_lens = _hs_lens
+  | mat("holo_glass", color=(0.2, 0.7, 0.3), metallic=0.05, roughness=0.05, alpha=0.35)
+
+# ─── LASER MODULE (tipo PEQ-15) ───
+_lm_body = box(0.028, 0.022, 0.07)
+  | bevel(vertical, 0.003, segs=2)
+  | move(0.03, 0.036, 0.16)
+_lm_switch = cyl(0.004, 0.006, segs=12, axis=y)
+  | move(0.03, 0.05, 0.16)
+_lm_clamp = box(0.032, 0.008, 0.015)
+  | move(0.03, 0.023, 0.16)
+laser_module = _lm_body
+  | add(_lm_switch)
+  | add(_lm_clamp)
+  | mat("laser_body", color=(0.09, 0.10, 0.08), metallic=0.5, roughness=0.45)
+
+# Lente do laser (emissivo vermelho)
+laser_lens = cyl(0.006, 0.004, segs=16, axis=z)
+  | move(0.03, 0.036, 0.196)
+  | mat("laser_glass", color=(0.9, 0.1, 0.1), metallic=0.2, roughness=0.1, emissive=(0.9, 0.05, 0.05), emissive_strength=3.0)
+
+# ─── DUST COVER ───
+dust_cover = box(0.003, 0.018, 0.04)
+  | move(0.025, 0.03, 0.04)
+  | mat("dc_metal", color=(0.12, 0.12, 0.13), metallic=0.7, roughness=0.35)
+
+# ─── FORWARD ASSIST ───
+forward_assist = cyl(0.005, 0.008, segs=16, axis=x)
+  | move(0.028, 0.04, 0.06)
+  | mat("fa_metal", color=(0.11, 0.11, 0.12), metallic=0.75, roughness=0.3)
+
+# ─── GRUPOS PARA ANIMAÇÃO ───
+# Peças animáveis separadas:
+#   magazine       → remover/inserir (recarga)
+#   charging_handle → puxar para trás (armar)
+#   trigger        → pressionar (atirar)
+#   holo_sight     → removível
+#   holo_lens      → vidro da mira
+#   laser_module   → removível
+#   laser_lens     → emissivo on/off
+#   stock          → telescópica (Z)
+#   dust_cover     → abrir (rotação)
+#   forward_assist → pressionar (X)
+#   barrel/muzzle  → recuo ao atirar
