@@ -1,326 +1,215 @@
-# M16A4 — alta poligonagem, fiel à referência
-# Coronha fixa A2, quad rail KAC, grip vertical, carry handle, flash hider A2
-# segs altos para curvas suaves
+# M16A4 v3 — todas as superfícies curvas, alta poligonagem
+# Referência: M16A4 com KAC quad rail, grip vertical, carry handle
+# Z+ = cano (muzzle), Y+ = cima, X = largura
+# ZERO box() — tudo com curvas reais
 
-# ─── LOWER RECEIVER ───
-_lr_main = box(0.056, 0.042, 0.18)
-  | bevel(vertical, 0.006, segs=4)
-_lr_magwell = box(0.032, 0.044, 0.04)
-  | move(0, -0.02, 0.02)
-  | bevel(vertical, 0.003, segs=3)
-_lr_rear = box(0.05, 0.038, 0.03)
-  | bevel(vertical, 0.005, segs=3)
-  | move(0, 0.005, -0.10)
+# Helper: gera pontos de elipse para loft
+def oval(rx, ry, n=20) = [(rx * cos(i * 2 * pi / n), ry * sin(i * 2 * pi / n)) for i in range(n)]
 
-# Pistol grip curvo (revolve para perfil orgânico)
-_grip_profile = revolve([(0, -0.18), (0.016, -0.18), (0.018, -0.17), (0.019, -0.15), (0.018, -0.12), (0.016, -0.10), (0.015, -0.08), (0.016, -0.06), (0.018, -0.04), (0.017, -0.02), (0.014, 0), (0, 0)], segs=24)
-  | rot(0, 0, 0)
-  | move(0, 0, 0)
-  | scale(1, 0.85, 1)
-  | rot(8, 0, 0)
+# ═══ RECEIVER (seção arredondada, não caixa) ═══
+_recv_lo = rect2d(0.056, 0.042, r=0.010, segs=8) | extrude2d(-0.10, 0.09)
+  | move(0, 0.021, 0)
+_recv_up = rect2d(0.048, 0.036, r=0.008, segs=8) | extrude2d(-0.09, 0.11)
+  | move(0, 0.050, 0.01)
+_ejport = cyl(0.008, 0.055, segs=16, axis=z)
+  | move(0.024, 0.042, 0.04)
 
-# Trigger guard arredondado
-_tg_outer = cyl(0.028, 0.006, segs=32, axis=x)
-  | move(0, -0.022, 0.015)
-  | cut(box(0.06, 0.04, 0.06), at=(0, 0.002, 0.015))
-_tg_inner = cyl(0.024, 0.008, segs=32, axis=x)
-  | move(0, -0.022, 0.015)
-  | cut(box(0.06, 0.04, 0.06), at=(0, 0.002, 0.015))
-_trigger_guard = _tg_outer | cut(_tg_inner)
+receiver = _recv_lo | add(_recv_up) | cut(_ejport)
+  | mat("recv", color=(0.08, 0.08, 0.09), metallic=0.65, roughness=0.38)
 
-receiver = _lr_main
-  | add(_lr_magwell)
-  | add(_lr_rear)
-  | add(_grip_profile)
-  | add(_trigger_guard)
-  | mat("receiver", color=(0.08, 0.08, 0.09), metallic=0.65, roughness=0.38)
+# ═══ PISTOL GRIP (revolve = curvas orgânicas reais) ═══
+pistol_grip = revolve([
+  (0, 0), (0.011, 0.005), (0.014, 0.015), (0.016, 0.03),
+  (0.017, 0.045), (0.016, 0.06), (0.014, 0.075),
+  (0.016, 0.09), (0.018, 0.10), (0, 0.105)
+], segs=24)
+  | scale(0.72, 1, 1)
+  | rot(-90, 0, 0)
+  | rot(0, 0, -10)
+  | move(0, 0, 0.005)
+  | mat("grip", color=(0.06, 0.06, 0.07), metallic=0.08, roughness=0.72)
 
-# ─── UPPER RECEIVER ───
-_ur_body = box(0.048, 0.036, 0.20)
-  | bevel(vertical, 0.005, segs=4)
-  | move(0, 0.039, 0.01)
-_ur_ejection = box(0.02, 0.01, 0.055)
-  | move(0.02, 0.04, 0.04)
+# ═══ TRIGGER GUARD (tube = arco curvo real) ═══
+trigger_guard = tube([
+  (0, -0.002, 0.036), (0, -0.010, 0.034), (0, -0.018, 0.030),
+  (0, -0.023, 0.024), (0, -0.025, 0.018), (0, -0.023, 0.012),
+  (0, -0.018, 0.006), (0, -0.010, 0.003), (0, -0.002, 0.001)
+], r=0.003)
+  | mat("tg", color=(0.08, 0.08, 0.09), metallic=0.65, roughness=0.38)
 
-# Carry handle (alça de transporte com mira traseira)
-_ch_left = box(0.004, 0.028, 0.10)
-  | bevel(vertical, 0.002, segs=3)
-  | move(-0.012, 0.07, 0.01)
-_ch_right = box(0.004, 0.028, 0.10)
-  | bevel(vertical, 0.002, segs=3)
-  | move(0.012, 0.07, 0.01)
-_ch_top = box(0.028, 0.008, 0.10)
-  | bevel(vertical, 0.003, segs=3)
-  | move(0, 0.084, 0.01)
-_ch_sight = box(0.016, 0.014, 0.018)
-  | move(0, 0.078, -0.02)
-_ch_aperture = cyl(0.003, 0.02, segs=24, axis=z)
-  | move(0, 0.078, -0.02)
-_ch_knob = cyl(0.006, 0.006, segs=16, axis=y)
-  | move(0, 0.09, -0.02)
-
-carry_handle = _ch_left
-  | add(_ch_right)
-  | add(_ch_top)
-  | add(_ch_sight)
-  | cut(_ch_aperture)
-  | add(_ch_knob)
-  | mat("carry_handle", color=(0.08, 0.08, 0.09), metallic=0.65, roughness=0.38)
-
-upper = _ur_body
-  | cut(_ur_ejection)
-  | mat("upper", color=(0.08, 0.08, 0.09), metallic=0.65, roughness=0.38)
-
-# ─── BARREL (cano com perfil de contorno) ───
-_brl_main = cyl(0.0095, 0.52, segs=32, axis=z)
-  | move(0, 0.039, 0.36)
-_brl_thick = cyl(0.012, 0.06, segs=32, axis=z)
-  | move(0, 0.039, 0.10)
-_brl_step = cyl(0.011, 0.03, segs=32, axis=z)
-  | move(0, 0.039, 0.16)
-_gas_tube = cyl(0.004, 0.22, segs=16, axis=z)
-  | move(0, 0.058, 0.20)
-_gas_block = box(0.02, 0.022, 0.018)
-  | move(0, 0.05, 0.33)
-barrel = _brl_main
-  | add(_brl_thick)
-  | add(_brl_step)
-  | add(_gas_tube)
-  | add(_gas_block)
-  | mat("barrel", color=(0.12, 0.12, 0.13), metallic=0.88, roughness=0.22)
-
-# ─── FLASH HIDER A2 ───
-_fh_body = cyl(0.012, 0.055, segs=32, axis=z)
-  | move(0, 0.039, 0.60)
-_fh_bore = cyl(0.008, 0.06, segs=24, axis=z)
-  | move(0, 0.039, 0.60)
-_fh_slit1 = box(0.03, 0.002, 0.035)
-  | move(0, 0.039, 0.615)
-_fh_slit2 = box(0.002, 0.03, 0.035)
-  | move(0, 0.039, 0.615)
-_fh_slit3 = box(0.022, 0.022, 0.002)
-  | rot(0, 0, 45)
-  | move(0, 0.039, 0.615)
-muzzle = _fh_body
-  | cut(_fh_bore)
-  | cut(_fh_slit1)
-  | cut(_fh_slit2)
-  | cut(_fh_slit3)
-  | mat("flash_hider", color=(0.07, 0.07, 0.08), metallic=0.9, roughness=0.18)
-
-# ─── FRONT SIGHT / GAS BLOCK ───
-_fs_tower = box(0.01, 0.01, 0.038)
-  | bevel(vertical, 0.002, segs=3)
-  | move(0, 0.06, 0.34)
-_fs_post = cyl(0.0015, 0.022, segs=12, axis=y)
-  | move(0, 0.08, 0.34)
-_fs_ears_l = box(0.002, 0.012, 0.005)
-  | move(-0.007, 0.08, 0.34)
-_fs_ears_r = box(0.002, 0.012, 0.005)
-  | move(0.007, 0.08, 0.34)
-_fs_sling = cyl(0.004, 0.012, segs=16, axis=x)
-  | move(0, 0.05, 0.34)
-  | cut(cyl(0.002, 0.014, segs=12, axis=x), at=(0, 0.05, 0.34))
-front_sight = _fs_tower
-  | add(_fs_post)
-  | add(_fs_ears_l)
-  | add(_fs_ears_r)
-  | add(_fs_sling)
-  | mat("front_sight", color=(0.08, 0.08, 0.09), metallic=0.7, roughness=0.35)
-
-# ─── KAC M5 RAS QUAD RAIL HANDGUARD ───
-_hg_shell = cyl(0.028, 0.22, segs=8, axis=z)
-  | move(0, 0.039, 0.22)
-_hg_bore = cyl(0.022, 0.24, segs=8, axis=z)
-  | move(0, 0.039, 0.22)
-# Trilhos nos 4 lados (ranhuras)
-_hg_rail_t = box(0.022, 0.004, 0.20)
-  | move(0, 0.065, 0.22)
-_hg_rail_b = box(0.022, 0.004, 0.20)
-  | move(0, 0.013, 0.22)
-_hg_rail_l = box(0.004, 0.022, 0.20)
-  | move(-0.027, 0.039, 0.22)
-_hg_rail_r = box(0.004, 0.022, 0.20)
-  | move(0.027, 0.039, 0.22)
-# Ranhuras horizontais nos trilhos (textura)
-_hg_groove = box(0.024, 0.008, 0.002)
-  | array(44, (0, 0, 0.005))
-  | move(0, 0.067, 0.11)
-_hg_groove_b = box(0.024, 0.008, 0.002)
-  | array(44, (0, 0, 0.005))
-  | move(0, 0.011, 0.11)
-# Ventilação
-_hg_vent1 = box(0.05, 0.003, 0.03)
-  | move(0, 0.058, 0.18)
-_hg_vent2 = box(0.05, 0.003, 0.03)
-  | move(0, 0.058, 0.26)
-_hg_vent3 = box(0.05, 0.003, 0.03)
-  | move(0, 0.020, 0.18)
-_hg_vent4 = box(0.05, 0.003, 0.03)
-  | move(0, 0.020, 0.26)
-handguard = _hg_shell
-  | cut(_hg_bore)
-  | add(_hg_rail_t)
-  | add(_hg_rail_b)
-  | add(_hg_rail_l)
-  | add(_hg_rail_r)
-  | add(_hg_groove)
-  | add(_hg_groove_b)
-  | cut(_hg_vent1)
-  | cut(_hg_vent2)
-  | cut(_hg_vent3)
-  | cut(_hg_vent4)
-  | mat("handguard", color=(0.07, 0.07, 0.08), metallic=0.35, roughness=0.55)
-
-# ─── VERTICAL FOREGRIP (grip dianteiro) ───
-_vg_body = cyl(0.012, 0.07, segs=24, axis=y)
-  | move(0, -0.02, 0.22)
-_vg_base = cyl(0.014, 0.008, segs=24, axis=y)
-  | move(0, 0.012, 0.22)
-_vg_tip = sphere(0.012, segs=16)
-  | move(0, -0.09, 0.22)
-  | scale(1, 0.6, 1)
-vertical_grip = _vg_body
-  | add(_vg_base)
-  | add(_vg_tip)
-  | mat("vgrip", color=(0.06, 0.06, 0.07), metallic=0.2, roughness=0.65)
-
-# ─── FIXED STOCK A2 (coronha fixa) ───
-# Perfil curvo da coronha via revolve
-_stk_tube = cyl(0.014, 0.05, segs=24, axis=z)
-  | move(0, 0.02, -0.12)
-_stk_body = box(0.046, 0.058, 0.20)
-  | bevel(vertical, 0.012, segs=5)
-  | move(0, 0.015, -0.26)
-_stk_butt_plate = box(0.042, 0.054, 0.006)
-  | bevel(vertical, 0.008, segs=4)
-  | move(0, 0.015, -0.363)
-# Curvatura da parte superior
-_stk_top_curve = cyl(0.024, 0.20, segs=24, axis=z)
-  | move(0, 0.045, -0.26)
-  | cut(box(0.06, 0.06, 0.22), at=(0, 0.075, -0.26))
-# Contorno inferior
-_stk_bottom = box(0.042, 0.02, 0.18)
-  | bevel(vertical, 0.006, segs=4)
-  | move(0, -0.015, -0.25)
-# Sling swivel
-_stk_sling = cyl(0.004, 0.012, segs=16, axis=x)
-  | move(0, -0.01, -0.33)
-  | cut(cyl(0.002, 0.014, segs=12, axis=x), at=(0, -0.01, -0.33))
-stock = _stk_body
-  | add(_stk_tube)
-  | add(_stk_butt_plate)
-  | add(_stk_top_curve)
-  | add(_stk_bottom)
-  | add(_stk_sling)
+# ═══ STOCK A2 (loft entre elipses = forma orgânica) ═══
+stock = loft([
+  (-0.10, oval(0.016, 0.016, 20)),
+  (-0.14, oval(0.019, 0.023, 20)),
+  (-0.20, oval(0.022, 0.028, 20)),
+  (-0.26, oval(0.023, 0.029, 20)),
+  (-0.32, oval(0.023, 0.029, 20)),
+  (-0.36, oval(0.021, 0.027, 20))
+])
+  | move(0, 0.015, 0)
   | mat("stock", color=(0.06, 0.06, 0.07), metallic=0.08, roughness=0.72)
 
-# ─── MAGAZINE (carregador STANAG curvo) ───
-_mag_top = box(0.026, 0.038, 0.03)
-  | move(0, -0.008, 0.015)
-_mag_mid = box(0.024, 0.036, 0.06)
-  | rot(3, 0, 0)
-  | move(0, -0.012, -0.03)
-_mag_low = box(0.023, 0.034, 0.04)
-  | rot(6, 0, 0)
-  | move(0, -0.018, -0.08)
-_mag_floor = box(0.026, 0.038, 0.004)
-  | rot(6, 0, 0)
-  | move(0, -0.02, -0.10)
-_mag_rib1 = box(0.002, 0.04, 0.10)
-  | move(-0.010, -0.01, -0.03)
-_mag_rib2 = box(0.002, 0.04, 0.10)
-  | move(0.010, -0.01, -0.03)
-magazine = _mag_top
-  | add(_mag_mid)
-  | add(_mag_low)
-  | add(_mag_floor)
-  | add(_mag_rib1)
-  | add(_mag_rib2)
-  | mat("magazine", color=(0.06, 0.06, 0.07), metallic=0.7, roughness=0.32)
+# ═══ BARREL (cilindros 32segs + cone de transição) ═══
+_brl_main = cyl(0.0095, 0.52, segs=32, axis=z) | move(0, 0.039, 0.36)
+_brl_thick = cyl(0.012, 0.06, segs=32, axis=z) | move(0, 0.039, 0.13)
+_brl_taper = cone(0.012, 0.010, 0.02, segs=32) | move(0, 0.039, 0.16)
+_gas_tube = cyl(0.004, 0.22, segs=16, axis=z) | move(0, 0.058, 0.20)
+_gas_block = rect2d(0.020, 0.022, r=0.004, segs=6) | extrude2d(0.325, 0.343)
+  | move(0, 0.050, 0)
 
-# ─── CHARGING HANDLE ───
-_ch_bar = box(0.005, 0.007, 0.07)
-  | move(0, 0.062, -0.04)
-_ch_latch = box(0.018, 0.009, 0.015)
-  | bevel(vertical, 0.002, segs=3)
-  | move(0, 0.062, -0.07)
-charging_handle = _ch_bar
-  | add(_ch_latch)
-  | mat("ch_metal", color=(0.09, 0.09, 0.10), metallic=0.7, roughness=0.35)
+barrel = _brl_main | add(_brl_thick) | add(_brl_taper)
+  | add(_gas_tube) | add(_gas_block)
+  | mat("barrel", color=(0.12, 0.12, 0.13), metallic=0.88, roughness=0.22)
 
-# ─── TRIGGER ───
-trigger = box(0.004, 0.02, 0.024)
-  | rot(18, 0, 0)
-  | move(0, -0.018, 0.015)
-  | bevel(vertical, 0.001)
+# ═══ FLASH HIDER A2 (cilindro com cortes) ═══
+_fh_outer = cyl(0.012, 0.055, segs=32, axis=z) | move(0, 0.039, 0.605)
+_fh_bore = cyl(0.008, 0.06, segs=24, axis=z) | move(0, 0.039, 0.605)
+_fh_s1 = rect2d(0.03, 0.002) | extrude2d(0.600, 0.635) | move(0, 0.039, 0)
+_fh_s2 = rect2d(0.002, 0.03) | extrude2d(0.600, 0.635) | move(0, 0.039, 0)
+
+muzzle = _fh_outer | cut(_fh_bore) | cut(_fh_s1) | cut(_fh_s2)
+  | mat("flash", color=(0.07, 0.07, 0.08), metallic=0.9, roughness=0.18)
+
+# ═══ FRONT SIGHT ═══
+_fs_base = rect2d(0.022, 0.020, r=0.004, segs=6) | extrude2d(0.330, 0.350)
+  | move(0, 0.050, 0)
+_fs_ear_l = rect2d(0.003, 0.030, r=0.001) | extrude2d(0.336, 0.344)
+  | move(-0.008, 0.075, 0)
+_fs_ear_r = rect2d(0.003, 0.030, r=0.001) | extrude2d(0.336, 0.344)
+  | move(0.008, 0.075, 0)
+_fs_post = cyl(0.0015, 0.020, segs=12, axis=y) | move(0, 0.080, 0.34)
+_fs_sling = cyl(0.004, 0.012, segs=16, axis=x) | move(0, 0.05, 0.34)
+  | cut(cyl(0.002, 0.014, segs=12, axis=x), at=(0, 0.05, 0.34))
+
+front_sight = _fs_base | add(_fs_ear_l) | add(_fs_ear_r)
+  | add(_fs_post) | add(_fs_sling)
+  | mat("fsight", color=(0.08, 0.08, 0.09), metallic=0.7, roughness=0.35)
+
+# ═══ HANDGUARD KAC (cilindro 32segs = redondo de verdade) ═══
+_hg_out = cyl(0.028, 0.22, segs=32, axis=z) | move(0, 0.039, 0.22)
+_hg_in = cyl(0.022, 0.24, segs=32, axis=z) | move(0, 0.039, 0.22)
+_hg_rt = rect2d(0.022, 0.005, r=0.001) | extrude2d(0.11, 0.33) | move(0, 0.065, 0)
+_hg_rb = rect2d(0.022, 0.005, r=0.001) | extrude2d(0.11, 0.33) | move(0, 0.013, 0)
+_hg_rl = rect2d(0.005, 0.022, r=0.001) | extrude2d(0.11, 0.33) | move(-0.028, 0.039, 0)
+_hg_rr = rect2d(0.005, 0.022, r=0.001) | extrude2d(0.11, 0.33) | move(0.028, 0.039, 0)
+_hg_vent1 = rect2d(0.05, 0.003) | extrude2d(0.165, 0.195) | move(0, 0.058, 0)
+_hg_vent2 = rect2d(0.05, 0.003) | extrude2d(0.245, 0.275) | move(0, 0.058, 0)
+_hg_vent3 = rect2d(0.05, 0.003) | extrude2d(0.165, 0.195) | move(0, 0.020, 0)
+_hg_vent4 = rect2d(0.05, 0.003) | extrude2d(0.245, 0.275) | move(0, 0.020, 0)
+
+handguard = _hg_out | cut(_hg_in)
+  | add(_hg_rt) | add(_hg_rb) | add(_hg_rl) | add(_hg_rr)
+  | cut(_hg_vent1) | cut(_hg_vent2) | cut(_hg_vent3) | cut(_hg_vent4)
+  | mat("hguard", color=(0.07, 0.07, 0.08), metallic=0.35, roughness=0.55)
+
+# ═══ VERTICAL FOREGRIP (cilindro + esfera) ═══
+_vg_body = cyl(0.012, 0.07, segs=24, axis=y) | move(0, -0.02, 0.22)
+_vg_base = cyl(0.014, 0.008, segs=24, axis=y) | move(0, 0.012, 0.22)
+_vg_tip = sphere(0.012, segs=20) | scale(1, 0.6, 1) | move(0, -0.09, 0.22)
+
+vertical_grip = _vg_body | add(_vg_base) | add(_vg_tip)
+  | mat("vgrip", color=(0.06, 0.06, 0.07), metallic=0.2, roughness=0.65)
+
+# ═══ MAGAZINE (rect arredondado com costelas) ═══
+_mag_body = rect2d(0.022, 0.035, r=0.004, segs=6) | extrude2d(0, 0.12)
+  | rot(-90, 0, 0)
+  | move(0, -0.005, 0.015)
+_mag_floor = rect2d(0.024, 0.037, r=0.005, segs=6) | extrude2d(0, 0.004)
+  | rot(-90, 0, 0)
+  | move(0, -0.125, 0.015)
+_mag_rib1 = cyl(0.001, 0.12, segs=8, axis=y) | move(-0.010, -0.065, 0.015)
+_mag_rib2 = cyl(0.001, 0.12, segs=8, axis=y) | move(0.010, -0.065, 0.015)
+
+magazine = _mag_body | add(_mag_floor) | add(_mag_rib1) | add(_mag_rib2)
+  | mat("mag", color=(0.06, 0.06, 0.07), metallic=0.7, roughness=0.32)
+
+# ═══ CARRY HANDLE (tubos curvos = arcos reais) ═══
+_ch_l = tube([
+  (-0.012, 0.057, -0.04), (-0.012, 0.072, -0.01),
+  (-0.012, 0.084, 0.02), (-0.012, 0.084, 0.04),
+  (-0.012, 0.072, 0.055), (-0.012, 0.057, 0.06)
+], r=0.003)
+_ch_r = tube([
+  (0.012, 0.057, -0.04), (0.012, 0.072, -0.01),
+  (0.012, 0.084, 0.02), (0.012, 0.084, 0.04),
+  (0.012, 0.072, 0.055), (0.012, 0.057, 0.06)
+], r=0.003)
+_ch_top = rect2d(0.028, 0.008, r=0.003, segs=4) | extrude2d(-0.04, 0.06)
+  | move(0, 0.084, 0)
+_ch_sight = rect2d(0.016, 0.014, r=0.003, segs=4) | extrude2d(-0.03, -0.01)
+  | move(0, 0.078, 0)
+_ch_aper = cyl(0.003, 0.02, segs=20, axis=z) | move(0, 0.078, -0.02)
+_ch_knob = cyl(0.006, 0.006, segs=16, axis=y) | move(0, 0.090, -0.02)
+
+carry_handle = _ch_l | add(_ch_r) | add(_ch_top)
+  | add(_ch_sight) | cut(_ch_aper) | add(_ch_knob)
+  | mat("chandle", color=(0.08, 0.08, 0.09), metallic=0.65, roughness=0.38)
+
+# ═══ CHARGING HANDLE ═══
+_chh_bar = rect2d(0.005, 0.007, r=0.002, segs=4) | extrude2d(-0.075, 0)
+  | move(0, 0.057, 0)
+_chh_latch = rect2d(0.018, 0.010, r=0.003, segs=4) | extrude2d(-0.08, -0.06)
+  | move(0, 0.057, 0)
+
+charging_handle = _chh_bar | add(_chh_latch)
+  | mat("charging", color=(0.09, 0.09, 0.10), metallic=0.7, roughness=0.35)
+
+# ═══ TRIGGER (cilindro, não caixa) ═══
+trigger = cyl(0.003, 0.018, segs=16, axis=y) | rot(18, 0, 0)
+  | move(0, -0.010, 0.018)
   | mat("trigger", color=(0.09, 0.09, 0.10), metallic=0.8, roughness=0.28)
 
-# ─── DUST COVER ───
-dust_cover = box(0.003, 0.02, 0.05)
-  | move(0.026, 0.035, 0.04)
-  | mat("dust_cover", color=(0.09, 0.09, 0.10), metallic=0.7, roughness=0.35)
+# ═══ DUST COVER ═══
+dust_cover = rect2d(0.004, 0.018, r=0.001) | extrude2d(0.015, 0.065)
+  | move(0.026, 0.038, 0)
+  | mat("dcover", color=(0.09, 0.09, 0.10), metallic=0.7, roughness=0.35)
 
-# ─── FORWARD ASSIST ───
-forward_assist = cyl(0.006, 0.01, segs=24, axis=x)
-  | move(0.03, 0.045, 0.06)
-  | mat("fwd_assist", color=(0.08, 0.08, 0.09), metallic=0.75, roughness=0.3)
+# ═══ FORWARD ASSIST ═══
+forward_assist = cyl(0.006, 0.012, segs=24, axis=x)
+  | move(0.030, 0.045, 0.06)
+  | mat("fassist", color=(0.08, 0.08, 0.09), metallic=0.75, roughness=0.3)
 
-# ─── BOLT RELEASE ───
-bolt_release = box(0.003, 0.012, 0.022)
-  | move(-0.028, 0.025, 0.03)
-  | mat("bolt_rel", color=(0.09, 0.09, 0.10), metallic=0.7, roughness=0.35)
+# ═══ BOLT RELEASE ═══
+bolt_release = rect2d(0.004, 0.014, r=0.001) | extrude2d(0.02, 0.042)
+  | move(-0.028, 0.025, 0)
+  | mat("brelease", color=(0.09, 0.09, 0.10), metallic=0.7, roughness=0.35)
 
-# ─── SELECTOR SWITCH ───
-selector = cyl(0.004, 0.004, segs=16, axis=x)
-  | move(-0.028, 0.01, 0.005)
-  | add(box(0.003, 0.003, 0.018), at=(-0.028, 0.01, -0.005))
+# ═══ SELECTOR ═══
+selector = cyl(0.004, 0.005, segs=16, axis=x)
+  | move(-0.028, 0.012, 0.005)
   | mat("selector", color=(0.09, 0.09, 0.10), metallic=0.7, roughness=0.35)
 
-# ─── MAGAZINE RELEASE ───
-mag_release = cyl(0.005, 0.004, segs=16, axis=x)
-  | move(0.028, 0.005, 0.02)
-  | mat("mag_rel", color=(0.09, 0.09, 0.10), metallic=0.7, roughness=0.35)
+# ═══ MAG RELEASE ═══
+mag_release = cyl(0.005, 0.005, segs=16, axis=x)
+  | move(0.028, 0.008, 0.02)
+  | mat("magrel", color=(0.09, 0.09, 0.10), metallic=0.7, roughness=0.35)
 
-# ─── HOLOGRAPHIC SIGHT (EOTech no carry handle) ───
-_hs_base = box(0.03, 0.022, 0.06)
-  | bevel(vertical, 0.004, segs=4)
-  | move(0, 0.10, 0.02)
-_hs_hood_f = box(0.034, 0.038, 0.004)
-  | bevel(vertical, 0.003, segs=3)
-  | move(0, 0.105, 0.05)
-_hs_hood_r = box(0.034, 0.038, 0.004)
-  | bevel(vertical, 0.003, segs=3)
-  | move(0, 0.105, -0.01)
-_hs_cut = box(0.026, 0.030, 0.07)
-  | move(0, 0.105, 0.02)
-holo_sight = _hs_base
-  | add(_hs_hood_f)
-  | add(_hs_hood_r)
-  | cut(_hs_cut)
+# ═══ HOLOGRAPHIC SIGHT (EOTech) ═══
+_hs_body = rect2d(0.034, 0.044, r=0.008, segs=6) | extrude2d(-0.01, 0.05)
+  | move(0, 0.105, 0)
+_hs_win = rect2d(0.028, 0.036, r=0.006, segs=6) | extrude2d(-0.015, 0.055)
+  | move(0, 0.107, 0)
+_hs_mount = rect2d(0.030, 0.012, r=0.003, segs=4) | extrude2d(-0.02, 0.06)
+  | move(0, 0.093, 0)
+
+holo_sight = _hs_body | cut(_hs_win) | add(_hs_mount)
   | mat("holo", color=(0.06, 0.06, 0.07), metallic=0.4, roughness=0.5)
 
-holo_lens = box(0.028, 0.034, 0.002)
-  | move(0, 0.105, 0.04)
-  | mat("holo_glass", color=(0.15, 0.55, 0.25), metallic=0.05, roughness=0.05, alpha=0.3)
+holo_lens = rect2d(0.026, 0.034, r=0.008, segs=6) | extrude2d(0.038, 0.042)
+  | move(0, 0.107, 0)
+  | mat("glass", color=(0.15, 0.55, 0.25), metallic=0.05, roughness=0.05, alpha=0.3)
 
-# ─── LASER MODULE PEQ-15 ───
-_lm_body = box(0.03, 0.024, 0.075)
-  | bevel(vertical, 0.004, segs=4)
-  | move(0.032, 0.039, 0.18)
-_lm_lens1 = cyl(0.005, 0.004, segs=20, axis=z)
-  | move(0.025, 0.039, 0.218)
-_lm_lens2 = cyl(0.004, 0.004, segs=20, axis=z)
-  | move(0.039, 0.039, 0.218)
-_lm_clamp = box(0.034, 0.008, 0.018)
-  | move(0.032, 0.025, 0.18)
-_lm_switch = cyl(0.005, 0.005, segs=16, axis=y)
-  | move(0.032, 0.054, 0.18)
-laser_module = _lm_body
-  | add(_lm_clamp)
-  | add(_lm_switch)
-  | mat("peq15", color=(0.07, 0.08, 0.06), metallic=0.5, roughness=0.45)
+# ═══ LASER MODULE PEQ-15 ═══
+_lm_body = rect2d(0.030, 0.024, r=0.005, segs=6) | extrude2d(0.14, 0.215)
+  | move(0.032, 0.039, 0)
+_lm_clamp = rect2d(0.034, 0.008, r=0.002, segs=4) | extrude2d(0.17, 0.19)
+  | move(0.032, 0.025, 0)
+_lm_sw = cyl(0.005, 0.006, segs=16, axis=y) | move(0.032, 0.054, 0.18)
 
-laser_lens = _lm_lens1
-  | add(_lm_lens2)
-  | mat("laser_glass", color=(0.9, 0.08, 0.08), metallic=0.2, roughness=0.1, emissive=(0.95, 0.03, 0.03), emissive_strength=4.0)
+laser_module = _lm_body | add(_lm_clamp) | add(_lm_sw)
+  | mat("peq", color=(0.07, 0.08, 0.06), metallic=0.5, roughness=0.45)
+
+_lens1 = cyl(0.005, 0.005, segs=20, axis=z) | move(0.025, 0.039, 0.215)
+_lens2 = cyl(0.004, 0.005, segs=20, axis=z) | move(0.039, 0.039, 0.215)
+laser_lens = _lens1 | add(_lens2)
+  | mat("laser", color=(0.9, 0.08, 0.08), metallic=0.2, roughness=0.1, emissive=(0.95, 0.03, 0.03), emissive_strength=4.0)
